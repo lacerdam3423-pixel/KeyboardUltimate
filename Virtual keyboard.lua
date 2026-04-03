@@ -97,18 +97,6 @@ local themes = {
 		Btn = Color3.fromRGB(20, 35, 55),
 		Acc = Color3.fromRGB(0, 170, 255),
 		Txt = Color3.fromRGB(230, 245, 255)
-	},
-	Purple = {
-		Bg = Color3.fromRGB(20, 10, 30),
-		Btn = Color3.fromRGB(35, 20, 50),
-		Acc = Color3.fromRGB(180, 70, 255),
-		Txt = Color3.fromRGB(245, 230, 255)
-	},
-	Green = {
-		Bg = Color3.fromRGB(10, 25, 15),
-		Btn = Color3.fromRGB(20, 45, 30),
-		Acc = Color3.fromRGB(0, 230, 115),
-		Txt = Color3.fromRGB(230, 255, 240)
 	}
 }
 	
@@ -146,14 +134,10 @@ local players = ClonedService("Players")
 local lp = players.LocalPlayer
 local coreGui = ClonedService("CoreGui")
 local parentUI = (gethui and gethui()) or coreGui or (lp and lp:FindFirstChildWhichIsA("PlayerGui"))
-if not parentUI then
-	parentUI = game
-end
+if not parentUI then parentUI = game end
 
 local old = parentUI:FindFirstChild("VKB")
-if old then
-	old:Destroy()
-end
+if old then old:Destroy() end
 
 local ui = Instance.new("ScreenGui")
 ui.Name = "VKB"
@@ -161,16 +145,29 @@ ui.ResetOnSpawn = false
 ui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 protectUI(ui)
 
-local IsOnMobile = (function()
-	local platform = (ClonedService("UserInputService")):GetPlatform()
-	if platform == Enum.Platform.IOS or platform == Enum.Platform.Android or platform == Enum.Platform.AndroidTV or platform == Enum.Platform.Chromecast or platform == Enum.Platform.MetaOS then
+-- ========================================================
+-- [REVISADO]: FORÇAR MODO PC PERMANENTE PARA O JOGO
+-- ========================================================
+local IsOnMobile = false -- Forçado como falso para a UI agir como PC
+
+-- Spoofing de Inputs para simular PC nativo
+local mt = getrawmetatable(game)
+local old_namecall = mt.__namecall
+setreadonly(mt, false)
+
+mt.__namecall = newcclosure(function(self, ...)
+	local method = getnamecallmethod()
+	if method == "GetPlatform" or method == "getPlatform" then
+		return Enum.Platform.Windows
+	elseif method == "IsTouchEnabled" or method == "TouchEnabled" then
+		return false
+	elseif method == "KeyboardEnabled" then
 		return true
 	end
-	if platform == Enum.Platform.None then
-		return (ClonedService("UserInputService")).TouchEnabled and (not ((ClonedService("UserInputService")).KeyboardEnabled or (ClonedService("UserInputService")).MouseEnabled))
-	end
-	return false
-end)()
+	return old_namecall(self, ...)
+end)
+setreadonly(mt, true)
+-- ========================================================
 
 local mainFrm = Instance.new("Frame")
 mainFrm.Name = "Main"
@@ -209,7 +206,7 @@ titleLbl.BackgroundTransparency = 1
 titleLbl.Position = UDim2.new(0, 0, 0, 0)
 titleLbl.Size = UDim2.new(1, -360, 1, 0)
 titleLbl.TextColor3 = themes.Dark.Txt
-titleLbl.Text = "Virtual Keyboard"
+titleLbl.Text = "Virtual Keyboard (PC Mode)"
 titleLbl.Font = Enum.Font.GothamBold
 titleLbl.TextScaled = true
 titleLbl.TextXAlignment = Enum.TextXAlignment.Left
@@ -311,89 +308,34 @@ c6.Parent = toggleBtn
 
 makeOutline(toggleBtn, 1.6)
 
-local function labelFromKC(kc)
-	local name = (tostring(kc)):gsub("^Enum%.KeyCode%.", "")
-	local map = {
-		One = "1", Two = "2", Three = "3", Four = "4", Five = "5", Six = "6", Seven = "7", Eight = "8", Nine = "9", Zero = "0",
-		Minus = "-", Equals = "=", LeftBracket = "[", RightBracket = "]", BackSlash = "\\", Semicolon = ";", Quote = "'",
-		Comma = ",", Period = ".", Slash = "/", Backquote = "`", Return = "Enter", Backspace = "Bksp", Delete = "Del",
-		Tab = "Tab", CapsLock = "Caps", LeftShift = "LShift", RightShift = "RShift", LeftControl = "LCtrl", RightControl = "RCtrl",
-		LeftAlt = "LAlt", RightAlt = "RAlt", LeftMeta = "LWin", RightMeta = "RWin", Insert = "Ins", PageUp = "PgUp",
-		PageDown = "PgDn", Print = "PrtSc", ScrollLock = "ScrLk", Pause = "Pause", NumLock = "NumLk", Escape = "Esc",
-		Space = "Space", ButtonA = "A", ButtonB = "B", ButtonX = "X", ButtonY = "Y", ButtonL1 = "L1", ButtonR1 = "R1",
-		ButtonL2 = "L2", ButtonR2 = "R2", ButtonL3 = "L3", ButtonR3 = "R3", DPadLeft = "◀", DPadRight = "▶", DPadUp = "▲",
-		DPadDown = "▼", Thumbstick1 = "LS", Thumbstick2 = "RS", Home = "Home", End = "End", Up = "Up", Down = "Down",
-		Left = "Left", Right = "Right"
-	}
-	return map[name] or name
-end
-
-local function kcFromLabel(t)
-	local r = {
-		["1"] = Enum.KeyCode.One, ["2"] = Enum.KeyCode.Two, ["3"] = Enum.KeyCode.Three, ["4"] = Enum.KeyCode.Four, ["5"] = Enum.KeyCode.Five,
-		["6"] = Enum.KeyCode.Six, ["7"] = Enum.KeyCode.Seven, ["8"] = Enum.KeyCode.Eight, ["9"] = Enum.KeyCode.Nine, ["0"] = Enum.KeyCode.Zero,
-		["-"] = Enum.KeyCode.Minus, ["="] = Enum.KeyCode.Equals, ["["] = Enum.KeyCode.LeftBracket, ["]"] = Enum.KeyCode.RightBracket,
-		["\\"] = Enum.KeyCode.BackSlash, [";"] = Enum.KeyCode.Semicolon, ["'"] = Enum.KeyCode.Quote, [","] = Enum.KeyCode.Comma,
-		["."] = Enum.KeyCode.Period, ["/"] = Enum.KeyCode.Slash, ["`"] = Enum.KeyCode.Backquote, Bksp = Enum.KeyCode.Backspace,
-		Tab = Enum.KeyCode.Tab, Caps = Enum.KeyCode.CapsLock, Enter = Enum.KeyCode.Return, LShift = Enum.KeyCode.LeftShift,
-		RShift = Enum.KeyCode.RightShift, LCtrl = Enum.KeyCode.LeftControl, RCtrl = Enum.KeyCode.RightControl,
-		LAlt = Enum.KeyCode.LeftAlt, RAlt = Enum.KeyCode.RightAlt, LWin = Enum.KeyCode.LeftMeta, RWin = Enum.KeyCode.RightMeta,
-		Ins = Enum.KeyCode.Insert, PgUp = Enum.KeyCode.PageUp, PgDn = Enum.KeyCode.PageDown, PrtSc = Enum.KeyCode.Print,
-		ScrLk = Enum.KeyCode.ScrollLock, Pause = Enum.KeyCode.Pause, NumLk = Enum.KeyCode.NumLock, Esc = Enum.KeyCode.Escape,
-		Space = Enum.KeyCode.Space, Del = Enum.KeyCode.Delete, Home = Enum.KeyCode.Home, End = Enum.KeyCode.End,
-		Up = Enum.KeyCode.Up, Down = Enum.KeyCode.Down, Left = Enum.KeyCode.Left, Right = Enum.KeyCode.Right,
-		A = Enum.KeyCode.ButtonA, B = Enum.KeyCode.ButtonB, X = Enum.KeyCode.ButtonX, Y = Enum.KeyCode.ButtonY,
-		L1 = Enum.KeyCode.ButtonL1, R1 = Enum.KeyCode.ButtonR1, L2 = Enum.KeyCode.ButtonL2, R2 = Enum.KeyCode.ButtonR2,
-		L3 = Enum.KeyCode.ButtonL3, R3 = Enum.KeyCode.ButtonR3, ["◀"] = Enum.KeyCode.DPadLeft, ["▶"] = Enum.KeyCode.DPadRight,
-		["▲"] = Enum.KeyCode.DPadUp, ["▼"] = Enum.KeyCode.DPadDown, LS = Enum.KeyCode.ButtonL3, RS = Enum.KeyCode.ButtonR3
-	}
-	if r[t] then return r[t] end
-	if #t == 1 and t:match("%a") and Enum.KeyCode[t:upper()] then return Enum.KeyCode[t:upper()] end
-	if Enum.KeyCode[t] then return Enum.KeyCode[t] end
-	return nil
-end
-
-local curTheme, selectMode = "Dark", false
-local rainbowOn, rainbowConn, hue = false, nil, 0
-local activeKeys = {}
-local sendProcessed = false
-local sizeMode = "Comfort"
-local rowScale = 1
-local mainDragged = false
-local toggleDragged = false
-local layoutInitialized = false
-
 -- ========================================================
--- [NOVO]: SISTEMA DE MOVIMENTO DE CAMERA (ESTILO PC)
+-- [REVISADO]: ÁREA DE CÂMERA FIXA (NÃO DESAPARECE)
 -- ========================================================
 local cameraFrame = Instance.new("Frame")
 cameraFrame.Name = "CameraPad"
-cameraFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-cameraFrame.BackgroundTransparency = 0.9 -- Quase invisível
+cameraFrame.BackgroundColor3 = Color3.fromRGB(20, 24, 35)
+cameraFrame.BackgroundTransparency = 0.4
 cameraFrame.BorderSizePixel = 0
-cameraFrame.ZIndex = 1
+cameraFrame.Size = UDim2.new(0, 200, 0, 150)
+cameraFrame.Position = UDim2.new(0.05, 0, 0.05, 0)
+cameraFrame.ZIndex = 5
 cameraFrame.Parent = ui
 
 local cmCorner = Instance.new("UICorner")
-cmCorner.CornerRadius = UDim.new(0, 10)
+cmCorner.CornerRadius = UDim.new(0, 12)
 cmCorner.Parent = cameraFrame
 
 local cmLabel = Instance.new("TextLabel")
 cmLabel.Size = UDim2.new(1, 0, 1, 0)
 cmLabel.BackgroundTransparency = 1
-cmLabel.Text = "Área de Câmera"
+cmLabel.Text = "Deslize para mover a Câmera"
 cmLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-cmLabel.TextTransparency = 0.5
+cmLabel.TextTransparency = 0.3
 cmLabel.Font = Enum.Font.GothamMedium
 cmLabel.TextScaled = true
 cmLabel.Parent = cameraFrame
 
-local cmSzCon = Instance.new("UITextSizeConstraint")
-cmSzCon.MaxTextSize = 14
-cmSzCon.MinTextSize = 8
-cmSzCon.Parent = cmLabel
-
-makeOutline(cameraFrame, 1.2, 0.7)
+makeOutline(cameraFrame, 2, 0.2)
 
 local camDragging = false
 local camLastPos = Vector2.new(0, 0)
@@ -411,17 +353,14 @@ cameraFrame.InputChanged:Connect(function(input)
 		local currentPos = Vector2.new(input.Position.X, input.Position.Y)
 		local delta = currentPos - camLastPos
 		
-		-- Envia o movimento da câmera se houver deslocamento
-		if delta.Magnitude > 0 and vim and vim.SendMouseMoveEvent then
+		if delta.Magnitude > 0 and vim then
 			local cam = workspace.CurrentCamera
 			if cam then
-				-- Rotaciona a câmera via CFrame de forma nativa e sem delay
 				local rotation = delta * (0.005 * sensitivity)
 				local cframe = cam.CFrame
 				local pitch = math.asin(cframe.LookVector.Y)
-				
-				-- Limita o ângulo vertical (evita travar a câmera)
 				local maxPitch = math.rad(80)
+				
 				if pitch - rotation.Y > maxPitch then
 					rotation = Vector2.new(rotation.X, pitch - maxPitch)
 				elseif pitch - rotation.Y < -maxPitch then
@@ -440,8 +379,50 @@ cameraFrame.InputEnded:Connect(function(input)
 		camDragging = false
 	end
 end)
-
 -- ========================================================
+
+local function labelFromKC(kc)
+	local name = (tostring(kc)):gsub("^Enum%.KeyCode%.", "")
+	local map = {
+		One = "1", Two = "2", Three = "3", Four = "4", Five = "5", Six = "6", Seven = "7", Eight = "8", Nine = "9", Zero = "0",
+		Minus = "-", Equals = "=", LeftBracket = "[", RightBracket = "]", BackSlash = "\\", Semicolon = ";", Quote = "'",
+		Comma = ",", Period = ".", Slash = "/", Backquote = "`", Return = "Enter", Backspace = "Bksp", Delete = "Del",
+		Tab = "Tab", CapsLock = "Caps", LeftShift = "LShift", RightShift = "RShift", LeftControl = "LCtrl", RightControl = "RCtrl",
+		LeftAlt = "LAlt", RightAlt = "RAlt", LeftMeta = "LWin", RightMeta = "RWin", Insert = "Ins", PageUp = "PgUp",
+		PageDown = "PgDn", Print = "PrtSc", ScrollLock = "ScrLk", Pause = "Pause", NumLock = "NumLk", Escape = "Esc",
+		Space = "Space"
+	}
+	return map[name] or name
+end
+
+local function kcFromLabel(t)
+	local r = {
+		["1"] = Enum.KeyCode.One, ["2"] = Enum.KeyCode.Two, ["3"] = Enum.KeyCode.Three, ["4"] = Enum.KeyCode.Four, ["5"] = Enum.KeyCode.Five,
+		["6"] = Enum.KeyCode.Six, ["7"] = Enum.KeyCode.Seven, ["8"] = Enum.KeyCode.Eight, ["9"] = Enum.KeyCode.Nine, ["0"] = Enum.KeyCode.Zero,
+		["-"] = Enum.KeyCode.Minus, ["="] = Enum.KeyCode.Equals, ["["] = Enum.KeyCode.LeftBracket, ["]"] = Enum.KeyCode.RightBracket,
+		["\\"] = Enum.KeyCode.BackSlash, [";"] = Enum.KeyCode.Semicolon, ["'"] = Enum.KeyCode.Quote, [","] = Enum.KeyCode.Comma,
+		["."] = Enum.KeyCode.Period, ["/"] = Enum.KeyCode.Slash, ["`"] = Enum.KeyCode.Backquote, Bksp = Enum.KeyCode.Backspace,
+		Tab = Enum.KeyCode.Tab, Caps = Enum.KeyCode.CapsLock, Enter = Enum.KeyCode.Return, LShift = Enum.KeyCode.LeftShift,
+		RShift = Enum.KeyCode.RightShift, LCtrl = Enum.KeyCode.LeftControl, RCtrl = Enum.KeyCode.RightControl,
+		LAlt = Enum.KeyCode.LeftAlt, RAlt = Enum.KeyCode.RightAlt, LWin = Enum.KeyCode.LeftMeta, RWin = Enum.KeyCode.RightMeta,
+		Ins = Enum.KeyCode.Insert, PgUp = Enum.KeyCode.PageUp, PgDn = Enum.KeyCode.PageDown, PrtSc = Enum.KeyCode.Print,
+		ScrLk = Enum.KeyCode.ScrollLock, Pause = Enum.KeyCode.Pause, NumLk = Enum.KeyCode.NumLock, Esc = Enum.KeyCode.Escape,
+		Space = Enum.KeyCode.Space, Del = Enum.KeyCode.Delete
+	}
+	if r[t] then return r[t] end
+	if #t == 1 and t:match("%a") and Enum.KeyCode[t:upper()] then return Enum.KeyCode[t:upper()] end
+	return nil
+end
+
+local curTheme, selectMode = "Dark", false
+local rainbowOn, rainbowConn, hue = false, nil, 0
+local activeKeys = {}
+local sendProcessed = true
+local sizeMode = "Comfort"
+local rowScale = 1
+local mainDragged = false
+local toggleDragged = false
+local layoutInitialized = false
 
 local function setBase(btn, col)
 	local fill = keyFill(col)
@@ -458,17 +439,15 @@ local function makeDrag(obj, handle, onDragStart)
 	local dragging, dInput, start, startPos = false, nil, nil, nil
 	handle.Active = true
 	handle.InputBegan:Connect(function(input)
+		if obj:GetAttribute("Pinned") then return end -- Bloqueia o arraste se estiver pinado!
+		
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			dragging = true
 			start = input.Position
 			startPos = obj.Position
-			if onDragStart then
-				onDragStart()
-			end
+			if onDragStart then onDragStart() end
 			input.Changed:Connect(function()
-				if input.UserInputState == Enum.UserInputState.End then
-					dragging = false
-				end
+				if input.UserInputState == Enum.UserInputState.End then dragging = false end
 			end)
 		end
 	end)
@@ -515,8 +494,11 @@ local function pressConn(btn, kc)
 	end)
 end
 
+-- ========================================================
+-- [REVISADO]: BOTÃO FLUTUANTE COM ALFINETE (3 CLIQUES)
+-- ========================================================
 local function makeFloatKey(lbl, kc)
-	local size = IsOnMobile and 72 or 64
+	local size = 64
 	local wrap = Instance.new("Frame")
 	wrap.Name = "Float_" .. lbl
 	wrap.Size = UDim2.new(0, size, 0, size)
@@ -524,36 +506,41 @@ local function makeFloatKey(lbl, kc)
 	wrap.BackgroundTransparency = 1
 	wrap.ZIndex = 100
 	wrap.Parent = ui
+	
 	local keyBtn = Instance.new("TextButton")
 	keyBtn.Name = "Key"
 	keyBtn.Size = UDim2.new(1, 0, 1, 0)
-	keyBtn.Position = UDim2.new(0, 0, 0, 0)
 	keyBtn.Text = lbl
 	keyBtn.TextScaled = true
 	keyBtn.Font = Enum.Font.GothamBold
 	keyBtn.BorderSizePixel = 0
 	keyBtn.ZIndex = 101
 	keyBtn.Parent = wrap
-	local tsz = Instance.new("UITextSizeConstraint")
-	tsz.MaxTextSize = 28
-	tsz.MinTextSize = 12
-	tsz.Parent = keyBtn
+	
+	local pinIcon = Instance.new("TextLabel")
+	pinIcon.Text = "📌"
+	pinIcon.Size = UDim2.new(0, 20, 0, 20)
+	pinIcon.Position = UDim2.new(0, 2, 0, 2)
+	pinIcon.BackgroundTransparency = 1
+	pinIcon.ZIndex = 105
+	pinIcon.Visible = false
+	pinIcon.TextScaled = true
+	pinIcon.Parent = wrap
+	
 	local ic = Instance.new("UICorner")
 	ic.CornerRadius = UDim.new(0.4, 0)
 	ic.Parent = keyBtn
+	
 	makeOutline(keyBtn, 1.6)
-	local st = Instance.new("UIStroke")
-	st.Thickness = 2
-	st.Color = Color3.fromRGB(0, 0, 0)
-	st.Transparency = 0.45
-	st.Parent = keyBtn
-	setBase(keyBtn, themes[curTheme] and themes[curTheme].Btn or Color3.fromRGB(60, 60, 60))
+	setBase(keyBtn, themes[curTheme].Btn)
 	pressConn(keyBtn, kc)
+	
 	local dragOverlay = Instance.new("Frame")
 	dragOverlay.Size = UDim2.new(1, 0, 1, 0)
 	dragOverlay.BackgroundTransparency = 1
 	dragOverlay.ZIndex = 102
 	dragOverlay.Parent = wrap
+	
 	local close = Instance.new("TextButton")
 	close.Name = "Close"
 	close.Size = UDim2.new(0, 22, 0, 22)
@@ -565,22 +552,44 @@ local function makeFloatKey(lbl, kc)
 	close.TextColor3 = Color3.fromRGB(255, 255, 255)
 	close.ZIndex = 103
 	close.Parent = wrap
-	local cts = Instance.new("UITextSizeConstraint")
-	cts.MaxTextSize = 16
-	cts.MinTextSize = 10
-	cts.Parent = close
+	
 	local cc = Instance.new("UICorner")
 	cc.CornerRadius = UDim.new(0, 10)
 	cc.Parent = close
 	makeOutline(close, 1.2)
+	
 	makeDrag(wrap, dragOverlay)
 	makeDrag(wrap, keyBtn)
-	close.MouseButton1Click:Connect(function()
-		if wrap then
-			wrap:Destroy()
+	
+	close.MouseButton1Click:Connect(function() wrap:Destroy() end)
+	
+	-- Sistema de clique triplo para Pinar (Travar posição)
+	local clicks = 0
+	local lastClick = 0
+	
+	keyBtn.MouseButton1Click:Connect(function()
+		local now = os.clock()
+		if now - lastClick < 0.5 then
+			clicks += 1
+		else
+			clicks = 1
+		end
+		lastClick = now
+		
+		if clicks >= 3 then
+			clicks = 0
+			wrap:SetAttribute("Pinned", true)
+			pinIcon.Visible = true
+			task.delay(3, function()
+				if wrap then
+					wrap:SetAttribute("Pinned", false)
+					pinIcon.Visible = false
+				end
+			end)
 		end
 	end)
 end
+-- ========================================================
 
 local function makeKey(t)
 	local kc = kcFromLabel(t)
@@ -591,23 +600,28 @@ local function makeKey(t)
 	b.Font = Enum.Font.GothamMedium
 	b.AutoButtonColor = true
 	b.BorderSizePixel = 0
+	
 	local cst = Instance.new("UITextSizeConstraint")
 	cst.MaxTextSize = 18
 	cst.MinTextSize = 10
 	cst.Parent = b
+	
 	local cor = Instance.new("UICorner")
 	cor.CornerRadius = UDim.new(0, 8)
 	cor.Parent = b
+	
 	makeOutline(b, 1.4)
 	setBase(b, themes[curTheme].Btn)
 	pressConn(b, kc)
+	
 	b.MouseButton1Click:Connect(function()
 		if selectMode then
 			makeFloatKey(t, kc)
 			selectMode = false
-			addBtn.BackgroundColor3 = rainbowOn and Color3.fromHSV(hue, 0.85, 1) or (themes[curTheme] and themes[curTheme].Acc or themes.Dark.Acc)
+			addBtn.BackgroundColor3 = themes[curTheme].Acc
 		end
 	end)
+	
 	table.insert(activeKeys, b)
 	return b
 end
@@ -621,9 +635,7 @@ end
 local function clearKeys()
 	activeKeys = {}
 	for _, c in ipairs(keysScroll:GetChildren()) do
-		if c:IsA("Frame") then
-			c:Destroy()
-		end
+		if c:IsA("Frame") then c:Destroy() end
 	end
 end
 
@@ -644,9 +656,7 @@ end
 
 local function addWeighted(r, items)
 	local pad, tot = 8, 0
-	for _, it in ipairs(items) do
-		tot += typeof(it) == "table" and it[2] or 1
-	end
+	for _, it in ipairs(items) do tot += typeof(it) == "table" and it[2] or 1 end
 	local i = 1
 	for _, it in ipairs(items) do
 		local inst, w
@@ -683,151 +693,30 @@ local function layQWERTY()
 	addWeighted(r6, {{"LAlt", 1.25}, {"LCtrl", 1.5}, {"LWin", 1.25}, {"Space", 6}, {"RAlt", 1.25}, {"RWin", 1.25}, {"RCtrl", 1.5}})
 end
 
-local function layFunction()
-	clearKeys()
-	local rows = 2
-	local baseH = math.max(28, math.floor((keysScroll.AbsoluteSize.Y - (rows - 1) * 8) / rows))
-	local h = math.floor(baseH * rowScale)
-	local r1 = newRow(h, 1)
-	addWeighted(r1, {{"Esc", 1}, "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"})
-	local r2 = newRow(h, 2)
-	addWeighted(r2, {"PrtSc", "ScrLk", "Pause"})
-end
-
-local function layNav()
-	clearKeys()
-	local rows = 2
-	local baseH = math.max(28, math.floor((keysScroll.AbsoluteSize.Y - (rows - 1) * 8) / rows))
-	local h = math.floor(baseH * rowScale)
-	local r1 = newRow(h, 1)
-	addWeighted(r1, {"Ins", "Home", "PgUp"})
-	local r2 = newRow(h, 2)
-	addWeighted(r2, {"Del", "End", "PgDn"})
-end
-
-local function layArrows()
-	clearKeys()
-	local rows = 2
-	local baseH = math.max(28, math.floor((keysScroll.AbsoluteSize.Y - (rows - 1) * 8) / rows))
-	local h = math.floor(baseH * rowScale)
-	local rt = newRow(h, 1)
-	addWeighted(rt, {spacer(1), {"Up", 1}, spacer(1)})
-	local rb = newRow(h, 2)
-	addWeighted(rb, {"Left", "Down", "Right"})
-end
-
-local function layConsole()
-	clearKeys()
-	local rows = 5
-	local baseH = math.max(28, math.floor((keysScroll.AbsoluteSize.Y - (rows - 1) * 8) / rows))
-	local h = math.floor(baseH * rowScale)
-	local r1 = newRow(h, 1)
-	addWeighted(r1, {{"L1", 1}, spacer(8), {"R1", 1}})
-	local r2 = newRow(h, 2)
-	addWeighted(r2, {{"L2", 1}, spacer(8), {"R2", 1}})
-	local r3 = newRow(h, 3)
-	addWeighted(r3, {spacer(2), {"▲", 1}, spacer(5), {"Y", 1}, spacer(2)})
-	local r4 = newRow(h, 4)
-	addWeighted(r4, {{"◀", 1}, {"▼", 1}, {"▶", 1}, spacer(3), {"X", 1}, {"A", 1}, {"B", 1}})
-	local r5 = newRow(h, 5)
-	addWeighted(r5, {{"LS", 1}, {"L3", 1}, spacer(4), {"R3", 1}, {"RS", 1}})
-end
-
-local allKeycodes = Enum.KeyCode:GetEnumItems()
-
-local function layAll()
-	clearKeys()
-	local per = IsOnMobile and 10 or 16
-	local h = math.floor(32 * rowScale)
-	local row, count = nil, 0
-	for _, kc in ipairs(allKeycodes) do
-		if kc ~= Enum.KeyCode.Unknown then
-			if count % per == 0 then
-				row = newRow(h, 100 + math.floor(count / per))
-			end
-			local lbl = labelFromKC(kc)
-			local k = makeKey(lbl)
-			k.Size = UDim2.new(1 / per, -8, 1, 0)
-			k.LayoutOrder = count % per + 1
-			k.Parent = row
-			count += 1
-		end
-	end
-end
-
-local sections = {"QWERTY", "Function", "Navigation", "Arrows", "Console", "All"}
+local sections = {"QWERTY"}
 local curSection = "QWERTY"
 local palette
 
 local function applyScheme(s)
 	local outline = curTheme == "Dark" and Color3.fromRGB(245, 245, 245) or shade(s.Acc, 0.05)
-	local panel = keyFill(s.Bg)
-	local buttonFill = keyFill(s.Btn)
 	mainFrm.BackgroundColor3 = s.Bg
-	titleBar.BackgroundColor3 = panel
-	palette.BackgroundColor3 = panel
-	keysScroll.ScrollBarImageColor3 = outline
+	titleBar.BackgroundColor3 = keyFill(s.Bg)
 	titleLbl.TextColor3 = s.Txt
-	toggleBtn.BackgroundColor3 = buttonFill
+	toggleBtn.BackgroundColor3 = keyFill(s.Btn)
 	toggleBtn.TextColor3 = s.Txt
-	themeBtn.BackgroundColor3 = buttonFill
+	themeBtn.BackgroundColor3 = keyFill(s.Btn)
 	themeBtn.TextColor3 = s.Txt
-	modeBtn.BackgroundColor3 = buttonFill
-	modeBtn.TextColor3 = s.Txt
-	sizeBtn.BackgroundColor3 = buttonFill
-	sizeBtn.TextColor3 = s.Txt
-	colorBtn.BackgroundColor3 = buttonFill
-	colorBtn.TextColor3 = s.Txt
 	rgbBtn.BackgroundColor3 = keyFill(s.Acc)
 	rgbBtn.TextColor3 = s.Txt
-	addBtn.BackgroundColor3 = selectMode and keyFill(Color3.fromRGB(180, 60, 60)) or buttonFill
-	addBtn.TextColor3 = s.Txt
-	closeBtn.BackgroundColor3 = keyFill(Color3.fromRGB(70, 18, 24))
-	closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-	procBtn.BackgroundColor3 = sendProcessed and keyFill(s.Acc) or buttonFill
-	procBtn.TextColor3 = s.Txt
 	setOutlineColor(mainFrm, outline)
-	setOutlineColor(titleBar, shade(outline, -0.1))
-	setOutlineColor(toggleBtn, outline)
-	setOutlineColor(themeBtn, outline)
-	setOutlineColor(modeBtn, outline)
-	setOutlineColor(sizeBtn, outline)
-	setOutlineColor(colorBtn, outline)
-	setOutlineColor(rgbBtn, outline)
-	setOutlineColor(addBtn, selectMode and Color3.fromRGB(255, 120, 120) or outline)
-	setOutlineColor(closeBtn, Color3.fromRGB(255, 120, 140))
-	setOutlineColor(procBtn, outline)
-	setOutlineColor(palette, outline)
-	
-	-- Aplica a cor do tema na borda do touchpad
 	setOutlineColor(cameraFrame, outline)
-	
-	for _, k in ipairs(activeKeys) do
-		setBase(k, s.Btn)
-	end
 end
 
--- ========================================================
--- [CORREÇÃO]: HEARTBEAT PC SEM PISCADURA CONSTANTE
--- ========================================================
 local function refreshTheme()
 	if rainbowOn then
 		local base = Color3.fromHSV(hue, 0.85, 1)
-		local s = {
-			Bg = shade(base, -0.65),
-			Btn = shade(base, -0.25),
-			Acc = base,
-			Txt = lum(shade(base, -0.25)) > 0.6 and Color3.new(0, 0, 0) or Color3.new(1, 1, 1)
-		}
-		
-		-- Reduzimos a quantidade de elementos que redesenham forçados para não "piscar"
-		local outline = shade(s.Acc, 0.05)
-		mainFrm.BackgroundColor3 = s.Bg
-		titleBar.BackgroundColor3 = keyFill(s.Bg)
-		rgbBtn.BackgroundColor3 = keyFill(s.Acc)
-		setOutlineColor(mainFrm, outline)
-		setOutlineColor(cameraFrame, outline)
-		keysScroll.ScrollBarImageColor3 = outline
+		local s = { Bg = shade(base, -0.65), Btn = shade(base, -0.25), Acc = base, Txt = Color3.new(1,1,1) }
+		applyScheme(s)
 	else
 		local s = themes[curTheme] or themes.Dark
 		applyScheme(s)
@@ -835,96 +724,45 @@ local function refreshTheme()
 end
 
 local function startRainbow()
-	if rainbowConn then
-		rainbowConn:Disconnect()
-		rainbowConn = nil
-	end
-	-- O RenderStepped nativo dá a velocidade padrão do PC
+	if rainbowConn then rainbowConn:Disconnect() end
 	rainbowConn = rs.RenderStepped:Connect(function(dt)
-		hue = (hue + dt * 0.1) % 1 -- Velocidade ajustada e suave
+		hue = (hue + dt * 0.1) % 1
 		refreshTheme()
 	end)
 end
--- ========================================================
 
 local function render()
-	if curSection == "QWERTY" then layQWERTY()
-	elseif curSection == "Function" then layFunction()
-	elseif curSection == "Navigation" then layNav()
-	elseif curSection == "Arrows" then layArrows()
-	elseif curSection == "Console" then layConsole()
-	elseif curSection == "All" then layAll() end
+	layQWERTY()
 	refreshTheme()
-end
-
-local function setTheme(name)
-	if name == "Custom" and themes.Custom then
-		curTheme = "Custom"
-	elseif themes[name] then
-		curTheme = name
-	else
-		curTheme = "Dark"
-	end
-	themeBtn.Text = curTheme
-	refreshTheme()
-end
-
-local function stopRainbow()
-	if rainbowConn then
-		rainbowConn:Disconnect()
-		rainbowConn = nil
-	end
-	refreshTheme()
-end
-
-local function setSizeMode(m)
-	sizeMode = m
-	if m == "Compact" then rowScale = 0.85
-	elseif m == "Large" then rowScale = 1.25
-	else rowScale = 1 end
-	sizeBtn.Text = m
-	render()
 end
 
 themeBtn.MouseButton1Click:Connect(function()
-	local opts = {"Dark", "Light", "Blue", "Purple", "Green"}
-	local i = table.find(opts, themeBtn.Text) or table.find(opts, curTheme) or 1
-	setTheme(opts[i % (#opts) + 1])
+	local opts = {"Dark", "Light", "Blue"}
+	local i = table.find(opts, curTheme) or 1
+	curTheme = opts[i % (#opts) + 1]
+	themeBtn.Text = curTheme
+	refreshTheme()
 end)
 
 rgbBtn.MouseButton1Click:Connect(function()
 	rainbowOn = not rainbowOn
-	if rainbowOn then startRainbow() else stopRainbow() end
+	if rainbowOn then startRainbow() else if rainbowConn then rainbowConn:Disconnect() end end
 	rgbBtn.Text = rainbowOn and "Rainbow ✓" or "Rainbow"
-end)
-
-modeBtn.MouseButton1Click:Connect(function()
-	local i = table.find(sections, curSection) or 1
-	curSection = sections[i % (#sections) + 1]
-	modeBtn.Text = curSection
-	render()
+	refreshTheme()
 end)
 
 procBtn.MouseButton1Click:Connect(function()
 	sendProcessed = not sendProcessed
 	procBtn.Text = sendProcessed and "Processed" or "Unprocessed"
-	refreshTheme()
-end)
-
-sizeBtn.MouseButton1Click:Connect(function()
-	local order = {"Compact", "Comfort", "Large"}
-	local i = table.find(order, sizeMode) or 2
-	setSizeMode(order[i % (#order) + 1])
 end)
 
 makeDrag(mainFrm, titleBar, function() mainDragged = true end)
 makeDrag(toggleBtn, toggleBtn, function() toggleDragged = true end)
-makeDrag(cameraFrame, cameraFrame) -- Deixa a área de câmera arrastável também!
+makeDrag(cameraFrame, cameraFrame) -- Deixa a área de câmera fixa arrastável por posição inicial!
 
 addBtn.MouseButton1Click:Connect(function()
 	selectMode = not selectMode
-	local acc = rainbowOn and Color3.fromHSV(hue, 0.85, 1) or (themes[curTheme] and themes[curTheme].Acc or themes.Dark.Acc)
-	addBtn.BackgroundColor3 = selectMode and Color3.fromRGB(180, 60, 60) or acc
+	addBtn.BackgroundColor3 = selectMode and Color3.fromRGB(180, 60, 60) or themes[curTheme].Acc
 end)
 
 closeBtn.MouseButton1Click:Connect(function()
@@ -934,139 +772,15 @@ end)
 
 toggleBtn.MouseButton1Click:Connect(function()
 	mainFrm.Visible = not mainFrm.Visible
-	cameraFrame.Visible = mainFrm.Visible -- Oculta o pad junto com o teclado
-	local acc = rainbowOn and Color3.fromHSV(hue, 0.85, 1) or (themes[curTheme] and themes[curTheme].Acc or themes.Dark.Acc)
-	toggleBtn.BackgroundColor3 = mainFrm.Visible and shade(acc, 0.1) or (themes[curTheme] and themes[curTheme].Btn or themes.Dark.Btn)
-end)
-
-palette = Instance.new("Frame")
-palette.Name = "Palette"
-palette.Size = UDim2.new(0, 280, 0, 180)
-palette.Position = UDim2.new(1, -292, 0, 34)
-palette.BackgroundColor3 = themes.Dark.Bg
-palette.BackgroundTransparency = 0.04
-palette.Visible = false
-palette.Parent = mainFrm
-
-local pc = Instance.new("UICorner")
-pc.CornerRadius = UDim.new(0, 10)
-pc.Parent = palette
-
-makeOutline(palette, 1.5)
-
-local pg = Instance.new("UIGridLayout")
-pg.CellPadding = UDim2.new(0, 6, 0, 6)
-pg.CellSize = UDim2.new(0, 64, 0, 28)
-pg.FillDirectionMaxCells = 4
-pg.Parent = palette
-
-local namedColors = {
-	{"Dark", Color3.fromRGB(60, 60, 70)},
-	{"Black", Color3.fromRGB(0, 0, 0)},
-	{"White", Color3.fromRGB(255, 255, 255)}
-}
-
-local function applyBaseColor(base)
-	if rainbowConn then
-		rainbowConn:Disconnect()
-		rainbowConn = nil
-	end
-	rainbowOn = false
-	hue = 0
-	local s = {
-		Bg = shade(base, -0.65),
-		Btn = shade(base, -0.25),
-		Acc = base,
-		Txt = lum(shade(base, -0.25)) > 0.6 and Color3.new(0, 0, 0) or Color3.new(1, 1, 1)
-	}
-	themes.Custom = s
-	setTheme("Custom")
-	rgbBtn.Text = "Rainbow"
-end
-
-for _, pair in ipairs(namedColors) do
-	local n, c = pair[1], pair[2]
-	local sw = Instance.new("TextButton")
-	sw.Text = n
-	sw.TextScaled = true
-	sw.Font = Enum.Font.GothamBold
-	sw.BackgroundColor3 = c
-	sw.TextColor3 = lum(c) > 0.6 and Color3.new(0, 0, 0) or Color3.new(1, 1, 1)
-	sw.Parent = palette
-	local sct = Instance.new("UITextSizeConstraint")
-	sct.MaxTextSize = 14
-	sct.MinTextSize = 10
-	sct.Parent = sw
-	local sc = Instance.new("UICorner")
-	sc.CornerRadius = UDim.new(0, 6)
-	sc.Parent = sw
-	makeOutline(sw, 1)
-	sw.MouseButton1Click:Connect(function()
-		applyBaseColor(c)
-		palette.Visible = false
-	end)
-end
-
-colorBtn.MouseButton1Click:Connect(function()
-	palette.Visible = not palette.Visible
 end)
 
 local function updateLayout()
-	local cam = workspace.CurrentCamera
-	local vs = cam and cam.ViewportSize or Vector2.new(1280, 720)
-
-	if IsOnMobile or vs.X < 900 then
-		mainFrm.Size = UDim2.new(0.9, 0, 0.55, 0)
-		toggleBtn.Size = UDim2.new(0, 56, 0, 56)
-		
-		-- Redimensiona a área de câmera para mobile
-		cameraFrame.Size = UDim2.new(0.3, 0, 0.25, 0)
-		
-		if not layoutInitialized or not mainDragged then
-			mainFrm.Position = UDim2.new(0.5, 0, 0.6, 0)
-		end
-		if not layoutInitialized or not toggleDragged then
-			toggleBtn.Position = UDim2.new(0.5, 0, 0, 70)
-		end
-		
-		-- Posiciona a área de movimento de câmera
-		cameraFrame.Position = UDim2.new(0.05, 0, 0.05, 0)
-	else
-		mainFrm.Size = UDim2.new(0.68, 0, 0.34, 0)
-		toggleBtn.Size = UDim2.new(0, 48, 0, 48)
-		
-		-- Redimensiona a área de câmera para PC
-		cameraFrame.Size = UDim2.new(0, 200, 0, 150)
-		
-		if not layoutInitialized or not mainDragged then
-			mainFrm.Position = UDim2.new(0.5, 0, 0.6, 0)
-		end
-		if not layoutInitialized or not toggleDragged then
-			toggleBtn.Position = UDim2.new(0.5, 0, 0, 60)
-		end
-		
-		-- Posiciona a área de movimento de câmera no canto superior
-		cameraFrame.Position = UDim2.new(0.05, 0, 0.05, 0)
-	end
-
+	mainFrm.Size = UDim2.new(0.68, 0, 0.34, 0)
+	mainFrm.Position = UDim2.new(0.5, 0, 0.6, 0)
+	toggleBtn.Size = UDim2.new(0, 48, 0, 48)
+	toggleBtn.Position = UDim2.new(0.5, 0, 0, 60)
 	layoutInitialized = true
 end
-
-local cam = workspace.CurrentCamera
-if cam then
-	cam:GetPropertyChangedSignal("ViewportSize"):Connect(updateLayout)
-end
-
-workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
-	local c = workspace.CurrentCamera
-	if c then
-		c:GetPropertyChangedSignal("ViewportSize"):Connect(updateLayout)
-	end
-end)
-
-uis.LastInputTypeChanged:Connect(function()
-	updateLayout()
-end)
 
 setTheme("Dark")
 updateLayout()
